@@ -1,119 +1,110 @@
-
 #include <Arduino.h>
-#include <string.h> 
+#include <string.h>
 
-void atividade1(); 
-void atividade2(); 
-void atividade3(); 
-void atividade4(); 
+void handleSerialCommand();
+void parseTemperatureMessage();
+void detectArduinoKeyword();
+void textFormattingDemo();
 
-bool state = false; 
+bool ledOn = false;
 
 void setup() {
-  Serial.begin(9600); 
-  Serial.println("Sistema pronto. Iniciando...");
-  Serial.println("--------------------------------");
-  
-  atividade2(); 
-  
-  Serial.println("--------------------------------");
-  atividade3(); 
-  
-  Serial.println("--------------------------------");
-  atividade4(); 
+  Serial.begin(9600);
+  Serial.println("Boot complete. System initialized.");
+  Serial.println("=================================");
 
-  Serial.println("--------------------------------");
-  Serial.println("Aguardando comandos (ex: LED ON, LED OFF)...");
+  parseTemperatureMessage();
+  Serial.println("=================================");
+
+  detectArduinoKeyword();
+  Serial.println("=================================");
+
+  textFormattingDemo();
+  Serial.println("=================================");
+  
+  Serial.println("Ready for input (try: LED ON / LED OFF)");
 }
 
 void loop() {
-  atividade1();
+  handleSerialCommand();
 }
 
-void atividade1() {
+void handleSerialCommand() {
   if (Serial.available() > 0) {
-    String texto = Serial.readStringUntil('\n');
-    texto.trim();
+    String command = Serial.readStringUntil('\n');
+    command.trim();
 
-    if (texto.length() > 0) {
-      if (texto.endsWith("ON")) {
-        Serial.println("LIGAR LED");
-        state = true; 
-      } else if (texto.endsWith("OFF")) {
-        Serial.println("DESLIGAR LED");
-        state = false; 
-      } else {
-        Serial.println("COMANDO INVÁLIDO");
-      }
+    if (command.length() == 0) return;
 
-      Serial.printf("Voce digitou: %s\n", texto.c_str());
-      Serial.printf("O estado atual é: %s\n\n", state ? "LIGADO" : "DESLIGADO");
+    command.toUpperCase(); // make input case-insensitive
+
+    if (command.indexOf("ON") >= 0) {
+      Serial.println("→ Turning LED ON");
+      ledOn = true;
+    } 
+    else if (command.indexOf("OFF") >= 0) {
+      Serial.println("→ Turning LED OFF");
+      ledOn = false;
+    } 
+    else {
+      Serial.println("⚠ Unknown command");
     }
+
+    Serial.printf("Received: %s\n", command.c_str());
+    Serial.printf("LED status: %s\n\n", ledOn ? "ON" : "OFF");
   }
 }
 
-void atividade2() {
-  Serial.println("Executando Atividade 2...");
-  
-  String mensagem = "Temperatura = 27C";
-  int startIndex = mensagem.indexOf('=') + 1;
-  int endIndex = mensagem.indexOf('C');
-  String numberString = mensagem.substring(startIndex, endIndex);
-  numberString.trim();
-  int tempCelsius = numberString.toInt();
-  float tempFahrenheit = (tempCelsius * 9.0 / 5.0) + 32.0;
+void parseTemperatureMessage() {
+  Serial.println("Running temperature parser...");
 
-  Serial.print("Mensagem Original: ");
-  Serial.println(mensagem);
-  Serial.print("Número Extraído: ");
-  Serial.println(numberString);
-  Serial.print("Valor em Celsius: ");
-  Serial.print(tempCelsius);
-  Serial.println(" C");
-  Serial.print("Valor em Fahrenheit: ");
-  Serial.print(tempFahrenheit);
-  Serial.println(" F");
+  String data = "Temp: 25C recorded";
+  int start = data.indexOf(':') + 1;
+  int end = data.indexOf('C');
+  String tempText = data.substring(start, end);
+  tempText.trim();
+
+  int celsius = tempText.toInt();
+  float fahrenheit = celsius * 1.8 + 32;
+
+  Serial.printf("Raw message: %s\n", data.c_str());
+  Serial.printf("Extracted temperature: %d°C (%.1f°F)\n", celsius, fahrenheit);
 }
 
-void atividade3() {
-  Serial.println("Executando Atividade 3...");
-  
-  char sentence[] = "ESTAMOS APRENDENDO ARDUINO NA AULA";
-  char* keyword = "ARDUINO";
+void detectArduinoKeyword() {
+  Serial.println("Checking for keyword...");
 
-  Serial.print("Frase: ");
-  Serial.println(sentence);
+  char text[] = "Learning ESP32 programming today";
+  const char* keyword = "ARDUINO";
 
-  if (strstr(sentence, keyword) != NULL) {
-    Serial.println("CONTEÚDO RELACIONADO A ARDUINO DETECTADO");
+  Serial.printf("Text: %s\n", text);
+
+  if (strstr(text, keyword) != NULL) {
+    Serial.println("Found keyword related to Arduino!");
   } else {
-    Serial.println("NÃO ENCONTRADO");
+    Serial.println("No Arduino reference detected.");
   }
 }
 
-void atividade4() {
-  Serial.println("Executando Atividade 4...");
-  
-  String message = "sEnAi eSp32 ArDuInO";
+void textFormattingDemo() {
+  Serial.println("Text formatting demonstration...");
+
+  String phrase = "hElLo eSp32 wOrLd";
   Serial.print("Original: ");
-  Serial.println(message);
+  Serial.println(phrase);
 
-  message.toUpperCase();
-  Serial.print("Maiúsculo: ");
-  Serial.println(message);
+  String upper = phrase;
+  upper.toUpperCase();
+  Serial.print("Uppercase: ");
+  Serial.println(upper);
 
-  message.toLowerCase();
-  Serial.print("Minúsculo: ");
-  Serial.println(message);
+  String lower = phrase;
+  lower.toLowerCase();
+  Serial.print("Lowercase: ");
+  Serial.println(lower);
 
-  if (message.length() > 0) {
-    String firstLetter = message.substring(0, 1);
-    firstLetter.toUpperCase(); 
-    
-    String restOfSentence = message.substring(1);
-    
-    message = firstLetter + restOfSentence;
-  }
-  Serial.print("Primeira Maiúscula: ");
-  Serial.println(message);
+  // Capitalize first character properly
+  lower[0] = toupper(lower[0]);
+  Serial.print("Capitalized: ");
+  Serial.println(lower);
 }
